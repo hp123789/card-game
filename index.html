@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfbf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161f" media="(prefers-color-scheme: dark)">
+<title>My card game</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b3a9e'/%3E%3Cpath d='M16 6c4 5 9 7 9 12a4.5 4.5 0 0 1-8 2.8c.2 2.200 1 3.700 2.500 5.200h-7c1.500-1.500 2.300-3 2.500-5.200A4.500 4.500 0 0 1 7 18c0-5 5-7 9-12z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#fbfbf8;--card:#fff;--ink:#1b1e2b;--soft:#5d6275;--line:#d5d8e6;--rule:#a9b1de;
+  --pen:#2b3a9e;--pen-ink:#fff;--wash:#eceefa;--good:#14724a;--good-wash:#e2f3ea;--bad:#a8321f;--bad-wash:#fbe9e4;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#14161f;--card:#1c1f2b;--ink:#eceef7;--soft:#a3a8bd;--line:#32374a;--rule:#4b558f;
+  --pen:#a3b0ff;--pen-ink:#12152a;--wash:#262b45;--good:#74d3a5;--good-wash:#173429;--bad:#ff9d8a;--bad-wash:#3d211c;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+#app{max-width:680px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.75rem;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.15rem;line-height:1.25}
+.soft{color:var(--soft)}.small{font-size:.875rem}
+.stack{display:grid;gap:12px;min-width:0}.big{gap:24px}.tight{gap:4px}.stack>*{min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}.grow{flex:1;min-width:0}
+.ellip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.btn{min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--pen);font-weight:600}
+.btn.main{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+.btn.danger{color:var(--bad);border-color:var(--line)}
+.btn.wide{width:100%}
+.btn:disabled{background:var(--wash);border-color:var(--line);color:var(--soft);cursor:not-allowed}
+.link{background:none;border:0;padding:10px 0;min-height:44px;color:var(--pen);font-weight:600;text-align:left}
+.icon{min-width:44px;min-height:44px;border:0;background:none;color:var(--pen);font-size:1.1rem;border-radius:8px}
+.icon:disabled{opacity:.25}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+label{display:grid;gap:5px;font-weight:600;font-size:.9rem}
+input,select{width:100%;min-height:46px;border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:8px 12px;font-weight:400;font-size:1rem}
+.code{font-size:1.7rem;letter-spacing:.16em;font-weight:700;color:var(--pen)}
+input.codein{text-transform:uppercase;letter-spacing:.16em;font-weight:700}
+.top{display:flex;align-items:center;gap:8px;min-height:48px;margin-bottom:12px}
+.list{border-top:1px solid var(--rule)}
+.item{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.tabs{display:flex;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.tabs button{flex:1;min-height:46px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--pen);border-color:var(--pen)}
+.seat{padding:12px 0;border-bottom:1px solid var(--line)}
+.nums{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-top:8px}
+.nums button{height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600}
+.nums button[aria-pressed=true]{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+.tag{font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--wash);color:var(--pen);white-space:nowrap}
+.tag.good{background:var(--good-wash);color:var(--good)}.tag.bad{background:var(--bad-wash);color:var(--bad)}
+.foot{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.note{padding:10px 12px;border-radius:10px;background:var(--wash)}
+.note.bad{background:var(--bad-wash);color:var(--bad)}.note.good{background:var(--good-wash);color:var(--good)}
+.place{width:30px;height:30px;border:2px solid var(--pen);border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--pen);flex:none;font-size:.9rem}
+.total{font-size:1.35rem;font-weight:700}
+.sheet{overflow-x:auto;border:1px solid var(--rule);background:var(--card)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.sheet th:first-child,.sheet td:first-child{position:sticky;left:0;background:var(--card);border-right:1px solid var(--rule);text-align:left}
+.sheet thead th{color:var(--pen);border-bottom:1px solid var(--rule)}
+.sheet td{border-left:1px solid var(--line)}
+.sheet .bid{display:inline-block;width:1.4em;color:var(--soft);font-size:.85em}
+.sheet .pts{display:inline-block;min-width:1.7em;font-weight:600}
+.sheet .miss{color:var(--bad)}
+.sheet tr.sum td,.sheet tr.sum th{border-top:1px solid var(--rule);color:var(--pen);font-weight:700}
+.sheet tr.run td,.sheet tr.run th{border-bottom:2px solid var(--rule);font-weight:700}
+.sheet .edit{border:0;background:none;color:var(--pen);font-weight:600;min-height:36px;padding:0;text-decoration:underline;text-underline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);background:var(--card)}
+.stats div{padding:12px 6px;text-align:center;border:.5px solid var(--line)}
+.stats b{display:block;font-size:1.4rem;color:var(--pen)}
+dialog{border:1px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);width:min(420px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:rgb(10 12 24/.5)}
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script>
+"use strict";
+/* ---------- Rules ---------- */
+const Rules = {
+  // One card must be left over to flip for trump, hence 51.
+  startCards: n => Math.min(7, Math.floor(51 / n)),
+  totalHands: d => d.players.length * d.start,
+  info(d, i) {
+    const n = d.players.length, set = Math.floor(i / d.start), dealer = (d.firstDealer + set) % n;
+    return { set, cards: d.start - (i % d.start), dealer, order: d.players.map((_, k) => (dealer + 1 + k) % n) };
+  },
+  points: (bid, tricks) => bid === tricks ? 10 + bid : tricks,
+  sum: a => a.reduce((x, y) => x + (y ?? 0), 0),
+  valid(d, i, h) {
+    const c = Rules.info(d, i).cards, ok = v => Number.isInteger(v) && v >= 0 && v <= c;
+    return h.bids.length === d.players.length && h.tricks.length === d.players.length &&
+      h.bids.every(ok) && h.tricks.every(ok) && Rules.sum(h.tricks) === c;
+  },
+  totals(d, upto = d.hands.length) {
+    const t = d.players.map(() => 0);
+    d.hands.slice(0, upto).forEach(h => h.bids.forEach((b, s) => { t[s] += Rules.points(b, h.tricks[s]); }));
+    return t;
+  },
+  standings(d) {
+    const t = Rules.totals(d);
+    return d.players.map((p, seat) => ({ seat, p, total: t[seat], place: 1 + t.filter(x => x > t[seat]).length,
+      hits: d.hands.filter(h => h.bids[seat] === h.tricks[seat]).length }))
+      .sort((a, b) => b.total - a.total || a.seat - b.seat);
+  },
+  history(games, uid) {
+    const s = { games: 0, wins: 0, points: 0, places: 0, hits: 0, hands: 0, best: 0, rivals: {} };
+    for (const g of games) {
+      if (g.status !== "finished") continue;
+      const st = Rules.standings(g.data), me = st.find(x => x.p.userId === uid);
+      if (!me) continue;
+      s.games++; s.wins += me.place === 1; s.points += me.total; s.places += me.place;
+      s.hits += me.hits; s.hands += g.data.hands.length; s.best = Math.max(s.best, me.total);
+      for (const o of st) if (o !== me) {
+        const k = o.p.userId || "guest:" + o.p.name.toLowerCase();
+        const r = s.rivals[k] ||= { name: o.p.name, guest: !o.p.userId, games: 0, w: 0, l: 0, t: 0 };
+        r.games++; me.total > o.total ? r.w++ : me.total < o.total ? r.l++ : r.t++;
+      }
+    }
+    return s;
+  }
+};
+
+/* ---------- Small helpers ---------- */
+const $app = document.getElementById("app");
+const uid = () => crypto.randomUUID ? crypto.randomUUID() :
+  "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
+const clone = x => JSON.parse(JSON.stringify(x));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const day = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kids.flat(9).filter(k => k != null && k !== false).map(k => k instanceof Node ? k : String(k)));
+  return e;
+}
+const btn = (text, onclick, cls = "", more = {}) => h("button", { type: "button", class: "btn " + cls, onclick, ...more }, text);
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "on";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ""; }, 2600);
+}
+function dialog(build) {
+  const d = h("dialog", {}), close = () => d.close();
+  d.addEventListener("close", () => d.remove());
+  d.append(h("div", { class: "stack" }, build(close)));
+  document.body.append(d); d.showModal();
+}
+const ask = (title, text, yes, act, danger) => dialog(close => [h("h2", {}, title), h("p", { class: "soft" }, text),
+  btn(yes, () => { close(); act(); }, danger ? "danger wide" : "main wide"), btn("Cancel", close, "wide")]);
+
+/* ---------- Saved on this device ---------- */
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mem[k] ?? d; } catch { return mem[k] ?? d; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* memory only */ } }
+};
+let games = store.get("cardgame.games", {});
+const persist = () => store.set("cardgame.games", games);
+
+/* ---------- Accounts and sharing ---------- */
+const cfg = window.SCORE_CONFIG || {};
+const sb = cfg.supabaseUrl && cfg.supabaseKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+let me = null; // { id, username }
+async function rpc(name, args) {
+  const { data, error } = await sb.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+async function loadMe(session) {
+  if (!session) { me = null; return; }
+  if (me?.id === session.user.id) return;
+  me = { id: session.user.id, username: session.user.user_metadata?.username || "Me" };
+}
+const visible = g => !g.cloud || g.owner === me?.id;
+const busy = {};
+let offline = false;
+async function push(g) {
+  if (!g.cloud || !me || g.owner !== me.id || busy[g.id]) return;
+  busy[g.id] = true;
+  try {
+    while (g.dirty) {
+      g.dirty = false;
+      // The stamp tells us whether a save got through even if the reply was lost.
+      g.data.stamp = g.sent = uid();
+      persist();
+      const r = await rpc("save_game", { p_id: g.id, p_data: g.data, p_status: g.status, p_version: g.version || 0 });
+      const wasOffline = offline; offline = false;
+      g.code = r.code; g.version = r.version;
+      if (r.conflict && r.data.stamp === g.sent) { /* our save had landed */ }
+      else if (r.conflict && g.stamps?.includes(r.data.stamp)) g.dirty = true;
+      else if (r.conflict) {
+        g.data = r.data; g.status = r.status; g.dirty = false; ui.edit = null;
+        toast("Loaded newer scores from your other device");
+      }
+      g.stamps = [...(g.stamps || []), g.sent].slice(-10);
+      g.error = null;
+      persist();
+      if (wasOffline || r.conflict || route().page === "game") render();
+    }
+  } catch (e) {
+    g.dirty = true; g.stamps = [...(g.stamps || []), g.sent].slice(-10); persist();
+    const refused = e?.code === "P0001";
+    if (!offline || refused) { offline = !refused; g.error = refused ? e.message : null; render(); }
+  } finally { busy[g.id] = false; }
+}
+function changed(g) { g.dirty = g.cloud; g.updated = Date.now(); persist(); render(); push(g); }
+async function pull(g) {
+  if (!g.cloud || g.dirty || busy[g.id] || !me) return;
+  try {
+    const r = await rpc("get_game", { p_code: g.code, p_known: g.version });
+    if (r && !r.unchanged && !g.dirty && r.version > g.version) {
+      Object.assign(g, { data: r.data, status: r.status, version: r.version }); ui.edit = null; persist(); render();
+    }
+  } catch { /* try again next time */ }
+}
+function adopt(r) {
+  const old = games[r.id];
+  if (old && (old.dirty || busy[r.id] || old.version >= r.version)) return old;
+  return games[r.id] = { id: r.id, code: r.code, data: r.data, status: r.status, version: r.version,
+    created: Date.parse(r.created_at), updated: Date.now(), cloud: true, owner: me.id };
+}
+
+/* ---------- Pages ---------- */
+const ui = { tab: "score", draft: null, edit: null, watch: null, mine: null, auth: "in", err: "" };
+const go = p => { if (location.hash === "#" + p) render(); else location.hash = p; };
+function route() {
+  const [page, arg] = location.hash.replace(/^#\/?/, "").split("/");
+  return { page: page || "home", arg };
+}
+const top_ = (title, back = "/") => h("div", { class: "top" },
+  h("button", { class: "icon", type: "button", "aria-label": "Back", onclick: () => go(back) }, "←"),
+  h("h2", { class: "grow ellip" }, title));
+
+function Home() {
+  const all = Object.values(games).filter(visible).sort((a, b) => b.updated - a.updated);
+  const row = g => {
+    const s = Rules.standings(g.data), done = g.status === "finished";
+    return h("button", { class: "item", type: "button", onclick: () => { ui.tab = done ? "rank" : "score"; go("/game/" + g.id); } },
+      h("span", { class: "grow stack tight" },
+        h("strong", { class: "ellip" }, g.data.players.map(p => p.name).join(", ")),
+        h("span", { class: "soft small" }, done ? `${day(g.created)} · ${s.filter(x => x.place === 1).map(x => x.p.name).join(" and ")} won with ${s[0].total}`
+          : `${day(g.created)} · ${g.data.hands.length} of ${Rules.totalHands(g.data)} hands`)),
+      h("span", { "aria-hidden": "true", class: "soft" }, "›"));
+  };
+  const live = all.filter(g => g.status === "active"), old = all.filter(g => g.status !== "active");
+  let code = "";
+  return h("div", { class: "stack big" },
+    h("div", { class: "row between" }, h("h1", {}, "My card game"),
+      sb && btn(me ? me.username : "Sign in", () => go(me ? "/history" : "/account"))),
+    btn("New game", () => { ui.draft = null; go("/new"); }, "main wide"),
+    sb && h("form", { class: "stack", onsubmit: e => { e.preventDefault(); if (code.trim()) go("/join/" + code.trim().toUpperCase()); } },
+      h("label", {}, "Have an invite code?",
+        h("div", { class: "row" },
+          h("div", { class: "grow" }, h("input", { class: "codein", maxlength: 6, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", "data-k": "code", "aria-label": "Invite code", oninput: e => { code = e.target.value; } })),
+          h("button", { class: "btn" }, "Watch game")))),
+    live.length > 0 && h("section", {}, h("h2", {}, "In progress"), h("div", { class: "list", style: "margin-top:8px" }, live.map(row))),
+    old.length > 0 && h("section", {}, h("h2", {}, "Finished"), h("div", { class: "list", style: "margin-top:8px" }, old.map(row))),
+    !sb && h("p", { class: "soft small" }, "Games are saved on this device only. Accounts and invite codes turn on once the app is connected to a database."));
+}
+
+/* Type a name: add it as a guest, or pick an account. */
+function Finder(placeholder, taken, onpick, guests = true) {
+  const out = h("div", {}); let timer, seq = 0;
+  const input = h("input", { placeholder, maxlength: 20, autocomplete: "off", "data-k": "finder", "aria-label": placeholder });
+  const pickGuest = () => { const name = input.value.trim(); if (name && guests) onpick({ name, userId: null }); };
+  const show = (hits, state) => out.replaceChildren(...hits.map(p => h("button", { class: "item", type: "button", disabled: taken.includes(p.id),
+      onclick: () => onpick({ name: p.username, userId: p.id }) },
+      h("strong", { class: "grow" }, p.username), h("span", { class: "tag" }, taken.includes(p.id) ? "Already in" : "Account"))),
+    ...(state ? [h("p", { class: "soft small", style: "padding-top:8px" }, state)] : []));
+  input.addEventListener("input", () => {
+    clearTimeout(timer); const q = input.value.trim(), n = ++seq;
+    if (!me || q.length < 2) return show([]);
+    timer = setTimeout(async () => {
+      try { const r = await rpc("search_players", { p_query: q }); if (n === seq) show(r, r.length || guests ? "" : "No account starts with that name."); }
+      catch { if (n === seq) show([], "Couldn't search accounts. Check your connection."); }
+    }, 250);
+  });
+  return h("form", { onsubmit: e => { e.preventDefault(); pickGuest(); } },
+    h("div", { class: "row" }, h("div", { class: "grow" }, input), guests && h("button", { class: "btn" }, "Add")), out);
+}
+
+function NewGame() {
+  const d = ui.draft ||= { players: me ? [{ id: uid(), name: me.username, userId: me.id }] : [], dealer: 0 };
+  const n = d.players.length, start = n > 1 ? Rules.startCards(n) : 0;
+  const add = p => {
+    if (d.players.some(x => x.name.toLowerCase() === p.name.toLowerCase())) return toast(`${p.name} is already in. Use a different name.`);
+    d.players.push({ id: uid(), ...p }); render(); document.querySelector("[data-k=finder]")?.focus();
+  };
+  const move = (i, j) => {
+    const dealer = d.players[d.dealer]; [d.players[i], d.players[j]] = [d.players[j], d.players[i]];
+    d.dealer = d.players.indexOf(dealer); render();
+  };
+  const begin = () => {
+    const g = { id: uid(), status: "active", created: Date.now(), updated: Date.now(), cloud: !!me, owner: me?.id || null, version: 0, dirty: !!me,
+      data: { players: d.players, start, firstDealer: d.dealer, hands: [], draft: null } };
+    games[g.id] = g; ui.draft = null; ui.tab = "score"; persist(); go("/game/" + g.id); push(g);
+  };
+  return h("div", {}, top_("New game"), h("div", { class: "stack big" },
+    h("section", { class: "stack" },
+      h("div", { class: "stack tight" }, h("h2", {}, "Players"), h("p", { class: "soft" }, "Add everyone in the order they sit, going the way you deal.")),
+      n < 10 && Finder("Player name", d.players.map(p => p.userId), add),
+      sb && !me && h("p", { class: "soft small" }, "Sign in first if you want to add accounts or share an invite code."),
+      n > 0 && h("div", { class: "list" }, d.players.map((p, i) => h("div", { class: "item" },
+        h("span", { class: "soft" }, i + 1), h("strong", { class: "grow ellip" }, p.name), p.userId && h("span", { class: "tag" }, "Account"),
+        h("button", { class: "icon", type: "button", disabled: i === 0, "aria-label": `Move ${p.name} up`, "data-k": "u" + p.id, onclick: () => move(i, i - 1) }, "↑"),
+        h("button", { class: "icon", type: "button", disabled: i === n - 1, "aria-label": `Move ${p.name} down`, "data-k": "d" + p.id, onclick: () => move(i, i + 1) }, "↓"),
+        h("button", { class: "icon", type: "button", "aria-label": `Remove ${p.name}`, onclick: () => {
+          const dealer = d.players[d.dealer]; d.players.splice(i, 1); d.dealer = Math.max(0, d.players.indexOf(dealer)); render(); } }, "✕"))))),
+    n > 1 && h("label", {}, "First dealer", h("select", { "data-k": "dealer", onchange: e => { d.dealer = +e.target.value; } },
+      d.players.map((p, i) => h("option", { value: i, selected: i === d.dealer }, p.name)))),
+    n > 1 && h("p", { class: "note" }, `Each dealer deals ${start} cards down to 1. That's ${n} sets of ${start} hands, ${n * start} hands in total.`),
+    btn(n < 2 ? "Add at least 2 players" : "Start game", begin, "main wide", { disabled: n < 2 })));
+}
+
+function Tabs(list) {
+  return h("div", { class: "tabs", role: "tablist" }, list.map(([k, t]) =>
+    h("button", { type: "button", role: "tab", "aria-selected": String(ui.tab === k), "data-k": "tab" + k, onclick: () => { ui.tab = k; render(); } }, t)));
+}
+const handTitle = (d, i) => { const f = Rules.info(d, i); return `Set ${f.set + 1} of ${d.players.length} · ${plural(f.cards, "card")}`; };
+function bidLine(d, i, bids) {
+  const c = Rules.info(d, i).cards, s = Rules.sum(bids);
+  return `${s} bid for ${plural(c, "trick")}` + (bids.includes(null) ? "" : s > c ? ` · ${s - c} over` : s < c ? ` · ${c - s} under` : " · exact");
+}
+
+/* Bids, then tricks, for one hand. Used for the live hand and for fixing an old one. */
+function HandEditor(d, i, hd, onchange, onsave, oncancel) {
+  const f = Rules.info(d, i), playing = hd.phase === "play", arr = playing ? hd.tricks : hd.bids;
+  const got = Rules.sum(hd.tricks), left = f.cards - got, blank = arr.filter(v => v === null).length;
+  const pick = (s, v) => { arr[s] = arr[s] === v ? null : v; onchange(); };
+  const seats = f.order.map(s => {
+    const p = d.players[s], b = hd.bids[s], t = hd.tricks[s];
+    return h("div", { class: "seat", role: "group", "aria-label": p.name },
+      h("div", { class: "row between" }, h("strong", { class: "grow ellip" }, p.name),
+        !playing && s === f.dealer && h("span", { class: "tag" }, "Dealer, bids last"),
+        playing && h("span", { class: "soft small" }, `Bid ${b}`),
+        playing && t !== null && h("span", { class: "tag " + (b === t ? "good" : "bad") }, `+${Rules.points(b, t)}`)),
+      h("div", { class: "nums" }, Array.from({ length: f.cards + 1 }, (_, v) =>
+        h("button", { type: "button", "aria-pressed": String(arr[s] === v), "aria-label": `${p.name} ${playing ? "won" : "bids"} ${v}`, "data-k": `n${s}-${v}`, onclick: () => pick(s, v) }, v))));
+  });
+  const foot = playing ? [
+    h("div", { class: "note " + (left < 0 ? "bad" : left === 0 && !blank ? "good" : ""), role: "status" },
+      left < 0 ? `${plural(-left, "trick")} too many. Only ${f.cards} were played.` : left > 0 && !blank ? `${plural(left, "trick")} missing. ${f.cards} were played.`
+        : left === 0 && !blank ? `All ${plural(f.cards, "trick")} add up.` : `${got} of ${plural(f.cards, "trick")} counted`),
+    left === 0 && blank > 0 && btn("Everyone else won 0", () => { hd.tricks = hd.tricks.map(v => v ?? 0); onchange(); }, "wide"),
+    btn("Save hand", onsave, "main wide", { disabled: !Rules.valid(d, i, hd), "data-k": "save" }),
+    btn("Change bids", () => { hd.phase = "bid"; onchange(); }, "wide")
+  ] : [
+    h("div", { class: "note", role: "status" }, bidLine(d, i, hd.bids)),
+    btn(blank ? `${plural(blank, "bid")} to go` : "Lock bids and play", () => { hd.phase = "play"; onchange(true); }, "main wide", { disabled: blank > 0, "data-k": "lock" })
+  ];
+  if (oncancel) foot.push(btn("Cancel", oncancel, "wide"));
+  return h("div", {}, h("div", { class: "stack tight" },
+    h("h1", {}, playing ? "Tricks won" : "Bids"),
+    h("p", { class: "soft" }, `${handTitle(d, i)} · ${d.players[f.dealer].name} deals · ${d.players[f.order[0]].name} ${playing ? "leads" : "bids first"}`)),
+    seats, h("div", { class: "foot" }, foot));
+}
+
+function Standings(d, done) {
+  return h("div", {}, h("h1", { style: "margin-bottom:12px" }, done ? "Final standings" : "Standings"),
+    h("div", { class: "list" }, Rules.standings(d).map(s => h("div", { class: "item" }, h("span", { class: "place" }, s.place),
+      h("span", { class: "grow stack tight" }, h("strong", { class: "ellip" }, s.p.name),
+        h("span", { class: "soft small" }, d.hands.length ? `Hit ${s.hits} of ${plural(d.hands.length, "bid")}` : "No hands yet")),
+      h("span", { class: "total" }, s.total)))));
+}
+
+function Sheet(d, onedit) {
+  if (!d.hands.length) return h("p", { class: "soft" }, "The score sheet fills in after the first hand.");
+  const rows = [];
+  for (let from = 0; from < d.hands.length; from += d.start) {
+    const to = Math.min(from + d.start, d.hands.length), f = Rules.info(d, from);
+    rows.push(h("tr", {}, h("th", { colspan: d.players.length + 1, scope: "rowgroup", style: "position:static;border-right:0" }, `Set ${f.set + 1}, ${d.players[f.dealer].name} deals`)));
+    for (let i = from; i < to; i++) {
+      const c = Rules.info(d, i).cards, hd = d.hands[i];
+      rows.push(h("tr", {}, h("td", {}, onedit ? h("button", { class: "edit", type: "button", "aria-label": `Fix set ${f.set + 1}, ${plural(c, "card")}`, onclick: () => onedit(i) }, plural(c, "card")) : plural(c, "card")),
+        hd.bids.map((b, s) => h("td", {}, h("span", { class: "bid" }, b), h("span", { class: "pts" + (b === hd.tricks[s] ? "" : " miss") }, Rules.points(b, hd.tricks[s]))))));
+    }
+    const a = Rules.totals(d, from), b = Rules.totals(d, to);
+    rows.push(h("tr", { class: "sum" }, h("th", {}, "Set"), b.map((x, s) => h("td", {}, x - a[s]))),
+      h("tr", { class: "run" }, h("th", {}, "Total"), b.map(x => h("td", {}, x))));
+  }
+  return h("div", { class: "stack" }, h("p", { class: "soft small" }, "Small number is the bid, big number is the points. Red means a missed bid." + (onedit ? " Tap a hand to fix it." : "")),
+    h("div", { class: "sheet", tabindex: 0, "aria-label": "Score sheet" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Hand"), d.players.map(p => h("th", {}, p.name)))), h("tbody", {}, rows))));
+}
+
+function shareLink(code) { return location.href.split("#")[0] + "#/join/" + code; }
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast("Copied"); } catch { toast("Couldn't copy. Press and hold to copy instead."); } }
+
+function GameSettings(g) {
+  const d = g.data;
+  const invite = !sb ? h("p", { class: "soft" }, "This game is saved on this device only.")
+    : !me ? h("div", { class: "stack" }, h("p", {}, "Sign in to get an invite code for this game."), btn("Sign in or make an account", () => go("/account"), "main wide"))
+    : !g.cloud ? h("div", { class: "stack" }, h("p", {}, "This game is only on this device. Share it to get an invite code and save it to your account."),
+        btn("Share this game", () => { g.cloud = true; g.owner = me.id; g.version = 0; changed(g); }, "main wide"))
+    : g.code ? h("div", { class: "stack" }, h("div", { class: "code" }, g.code), h("p", { class: "soft" }, "Anyone with this code can watch live, no account needed. Only you can change scores."),
+        navigator.share ? btn("Send invite", () => navigator.share({ title: "My card game", text: `Follow our game with code ${g.code}`, url: shareLink(g.code) }).catch(() => {}), "main wide")
+          : btn("Copy invite link", () => copy(shareLink(g.code)), "main wide"))
+    : h("p", { class: "soft" }, "Your invite code will show up here once you're online.");
+  const editPlayer = p => dialog(close => {
+    const input = h("input", { value: p.name, maxlength: 20, autocomplete: "off" });
+    const save = e => { e.preventDefault(); const name = input.value.trim(); if (!name) return;
+      if (d.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return toast("Someone already has that name");
+      p.name = name; close(); changed(g); };
+    return [h("h2", {}, p.name), h("form", { class: "stack", onsubmit: save }, h("label", {}, "Name on the score sheet", input), h("button", { class: "btn main wide" }, "Save name")),
+      g.cloud && me && !p.userId && h("div", { class: "stack tight" }, h("strong", { class: "small" }, "Link to an account so this counts in their history"),
+        Finder("Search usernames", d.players.map(x => x.userId), a => {
+          if (d.players.some(x => x !== p && x.name.toLowerCase() === a.name.toLowerCase())) return toast("Someone already has that name");
+          p.userId = a.userId; p.name = a.name; close(); changed(g); }, false)),
+      p.userId && btn("Unlink account", () => { p.userId = null; close(); changed(g); }, "danger wide"), btn("Cancel", close, "wide")];
+  });
+  const remove = async () => {
+    if (g.cloud) { try { await rpc("delete_game", { p_id: g.id }); } catch { return toast("Couldn't delete it. Check your connection."); } }
+    delete games[g.id]; persist(); go("/");
+  };
+  return h("div", { class: "stack big" },
+    h("section", { class: "stack" }, h("h2", {}, "Invite"), invite),
+    h("section", {}, h("h2", {}, "Players"), h("div", { class: "list", style: "margin-top:8px" }, d.players.map(p =>
+      h("button", { class: "item", type: "button", onclick: () => editPlayer(p) }, h("strong", { class: "grow ellip" }, p.name), h("span", { class: p.userId ? "tag" : "soft small" }, p.userId ? "Account" : "Guest"), h("span", { class: "soft", "aria-hidden": "true" }, "›"))))),
+    h("section", { class: "stack" },
+      g.status === "active" ? d.hands.length > 0 && btn("End game early", () => ask("End the game now?", `The standings after ${plural(d.hands.length, "hand")} become the final result.`, "End game", () => { g.status = "finished"; d.draft = null; ui.tab = "rank"; changed(g); }), "wide")
+        : d.hands.length < Rules.totalHands(d) && btn("Keep playing", () => { g.status = "active"; ui.tab = "score"; changed(g); }, "wide"),
+      btn("Delete game", () => ask("Delete this game?", "It will be removed for everyone, including from players' history. This can't be undone.", "Delete game", remove, true), "danger wide")));
+}
+
+function Game(id) {
+  const g = games[id];
+  if (!g || !visible(g)) return h("div", { class: "stack" }, top_("Game not found"), h("p", {}, "It may have been deleted, or it belongs to another account."));
+  const d = g.data, done = g.status === "finished", i = d.hands.length;
+  if (ui.edit?.id === id) {
+    const e = ui.edit;
+    return HandEditor(d, e.i, e.hand, moved => { render(); if (moved) scrollTo(0, 0); }, () => {
+      d.hands[e.i] = { bids: e.hand.bids, tricks: e.hand.tricks }; ui.edit = null; changed(g); toast("Hand fixed. Totals updated."); }, () => { ui.edit = null; render(); });
+  }
+  if (done && ui.tab === "score") ui.tab = "rank";
+  let body;
+  if (ui.tab === "score") {
+    if (!d.draft) d.draft = { bids: d.players.map(() => null), tricks: d.players.map(() => null), phase: "bid" };
+    body = HandEditor(d, i, d.draft, moved => { changed(g); if (moved) scrollTo(0, 0); }, () => {
+      d.hands.push({ bids: d.draft.bids, tricks: d.draft.tricks }); d.draft = null;
+      const over = d.hands.length === Rules.totalHands(d), setEnd = d.hands.length % d.start === 0;
+      if (over) { g.status = "finished"; ui.tab = "rank"; } else if (setEnd) ui.tab = "rank";
+      changed(g); scrollTo(0, 0);
+      toast(over ? "Game finished" : setEnd ? `Set ${d.hands.length / d.start} done. ${d.players[Rules.info(d, d.hands.length).dealer].name} deals next.` : "Hand saved");
+    });
+  } else if (ui.tab === "rank") body = h("div", { class: "stack big" }, Standings(d, done), !done && btn("Score next hand", () => { ui.tab = "score"; render(); scrollTo(0, 0); }, "main wide"));
+  else if (ui.tab === "sheet") body = Sheet(d, k => { ui.edit = { id, i: k, hand: { ...clone(d.hands[k]), phase: "play" } }; render(); scrollTo(0, 0); });
+  else body = GameSettings(g);
+  return h("div", {}, h("div", { class: "top" }, h("button", { class: "icon", type: "button", "aria-label": "Back", onclick: () => go("/") }, "←"),
+      h("h2", { class: "grow ellip" }, done ? "Finished game" : `Hand ${i + 1} of ${Rules.totalHands(d)}`), g.code && h("span", { class: "tag" }, g.code)),
+    g.cloud && offline && g.dirty && h("p", { class: "note small", style: "margin-bottom:12px" }, "Offline. Scores are saved here and will sync when you're back."),
+    g.error && h("p", { class: "note bad small", style: "margin-bottom:12px" }, `Not saved online: ${g.error}`),
+    Tabs([!done && ["score", "Score"], ["rank", "Standings"], ["sheet", "Sheet"], ["more", "Game"]].filter(Boolean)), body);
+}
+
+/* Watching with an invite code */
+async function watch(code) {
+  const w = ui.watch;
+  try {
+    const r = await rpc("get_game", { p_code: code, p_known: w?.code === code ? w.version : 0 });
+    if (ui.watch !== w || route().arg !== code) return;
+    const back = w?.offline; if (w) w.offline = false;
+    if (!r) { ui.watch = { code, missing: true }; return render(); }
+    if (r.unchanged) { if (back) render(); return; }
+    if (r.is_owner && me) { adopt(r); persist(); ui.tab = r.status === "finished" ? "rank" : "score"; ui.watch = null; return location.replace("#/game/" + r.id); }
+    ui.watch = { ...r, code }; render();
+  } catch { if (ui.watch === w && w && !w.offline) { w.offline = true; render(); } }
+}
+function Watch(code) {
+  if (!sb) return h("div", {}, top_("Join a game"), h("p", {}, "Invite codes aren't set up on this site yet."));
+  if (ui.watch?.code !== code) { ui.watch = { code, version: 0 }; ui.tab = "live"; watch(code); }
+  const w = ui.watch;
+  if (w.missing) return h("div", {}, top_("Join a game"), h("p", {}, `No game has the code ${code}. Check it with the scorekeeper.`));
+  if (!w.data) return h("div", {}, top_("Join a game"), h("p", { class: "soft" }, w.offline ? "Can't connect. Trying again." : "Finding the game…"));
+  const d = w.data, done = w.status === "finished", i = d.hands.length;
+  if (done && ui.tab === "live") ui.tab = "rank";
+  if (!["live", "rank", "sheet"].includes(ui.tab)) ui.tab = done ? "rank" : "live";
+  let body = ui.tab === "sheet" ? Sheet(d) : Standings(d, done);
+  if (ui.tab === "live") {
+    const f = Rules.info(d, i), dr = d.draft || { bids: d.players.map(() => null), phase: "bid" };
+    body = h("div", {}, h("h1", {}, dr.phase === "play" ? "Playing now" : "Bidding"), h("p", { class: "soft" }, `${handTitle(d, i)} · ${d.players[f.dealer].name} deals`),
+      h("div", { class: "list", style: "margin:12px 0" }, f.order.map(s => h("div", { class: "item" }, h("strong", { class: "grow ellip" }, d.players[s].name),
+        h("span", { class: "soft small" }, dr.bids[s] === null ? "No bid yet" : "Bid"), h("span", { class: "total" }, dr.bids[s] ?? "")))),
+      h("p", { class: "note" }, bidLine(d, i, dr.bids)));
+  }
+  return h("div", {}, h("div", { class: "top" }, h("button", { class: "icon", type: "button", "aria-label": "Leave", onclick: () => go("/") }, "←"),
+      h("h2", { class: "grow ellip" }, done ? "Finished game" : `Hand ${i + 1} of ${Rules.totalHands(d)}`), h("span", { class: "tag" }, code)),
+    w.offline && h("p", { class: "note small", style: "margin-bottom:12px" }, "Lost connection. Trying again."),
+    Tabs([!done && ["live", "Live"], ["rank", "Standings"], ["sheet", "Sheet"]].filter(Boolean)), body);
+}
+
+function Account() {
+  if (!sb) return h("div", {}, top_("Account"), h("p", {}, "Accounts aren't set up on this site yet."));
+  if (me) { queueMicrotask(() => location.replace("#/history")); return h("div"); }
+  const up = ui.auth === "up", v = ui.form ||= { email: "", password: "", username: "" };
+  const field = (k, label, type, auto, more = {}) => h("label", {}, label, h("input", { type, value: v[k], autocomplete: auto, required: true, "data-k": k, oninput: e => { v[k] = e.target.value; }, ...more }));
+  const submit = async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; ui.err = "";
+    try {
+      if (up) {
+        const name = v.username.trim();
+        if (!await rpc("username_available", { p_name: name })) throw new Error("That username is taken. Try another.");
+        const { data, error } = await sb.auth.signUp({ email: v.email.trim(), password: v.password, options: { data: { username: name } } });
+        if (error) throw error;
+        if (!data.session) throw new Error("Account made. Check your email to confirm it, then sign in.");
+        await loadMe(data.session);
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email: v.email.trim(), password: v.password });
+        if (error) throw error;
+        await loadMe(data.session);
+      }
+      ui.form = null; ui.mine = null; ui.draft = null; toast(`Signed in as ${me.username}`); history.length > 1 ? history.back() : go("/");
+    } catch (x) { ui.err = x.message || "Something went wrong. Try again."; render(); }
+  };
+  return h("div", {}, top_(up ? "Make an account" : "Sign in"), h("form", { class: "stack", onsubmit: submit },
+    up && h("p", { class: "soft" }, "With an account, others can add you to their games and your scores are saved in your history."),
+    up && field("username", "Username", "text", "username", { pattern: "[A-Za-z0-9_]{3,20}", title: "3 to 20 letters, numbers or underscores", maxlength: 20, autocapitalize: "none" }),
+    field("email", "Email", "email", "email"), field("password", up ? "Password (6 or more characters)" : "Password", "password", up ? "new-password" : "current-password", { minlength: 6 }),
+    ui.err && h("p", { class: "note bad", role: "alert" }, ui.err),
+    h("button", { class: "btn main wide" }, up ? "Make account" : "Sign in"),
+    h("button", { type: "button", class: "link", onclick: () => { ui.auth = up ? "in" : "up"; ui.err = ""; render(); } }, up ? "I already have an account" : "Make an account instead")));
+}
+
+async function loadMine() {
+  const who = me?.id;
+  try { const r = await rpc("my_games"); if (me?.id !== who) return; ui.mine = r; r.filter(g => g.is_owner).forEach(adopt); persist(); }
+  catch { ui.mine = "error"; }
+  if (["history", "home"].includes(route().page)) render();
+}
+function History() {
+  if (!sb || !me) { queueMicrotask(() => location.replace("#/account")); return h("div"); }
+  const out = btn("Sign out", async () => { await sb.auth.signOut(); me = null; ui.mine = null; ui.draft = null; go("/"); }, "wide");
+  const wrap = (...k) => h("div", {}, top_(me.username), h("div", { class: "stack big" }, k, out));
+  if (!ui.mine) return wrap(h("p", { class: "soft" }, "Loading your games…"));
+  if (ui.mine === "error") return wrap(h("p", { class: "note bad" }, "Couldn't load your history."), btn("Try again", () => { ui.mine = null; render(); loadMine(); }));
+  const s = Rules.history(ui.mine, me.id), avg = (a, b) => b ? (a / b).toFixed(1).replace(/\.0$/, "") : "–";
+  const played = ui.mine.filter(g => g.data.players.some(p => p.userId === me.id));
+  if (!played.length) return wrap(h("p", {}, "No games yet. Games you're added to with your account show up here."));
+  const stat = (n, t) => h("div", {}, h("b", {}, n), h("span", { class: "soft small" }, t));
+  return wrap(
+    s.games > 0 && h("div", { class: "stats" }, stat(s.games, "Games"), stat(s.wins, s.wins === 1 ? "Win" : "Wins"), stat(avg(s.places, s.games), "Avg place"),
+      stat(avg(s.points, s.games), "Avg score"), stat(s.best, "Best score"), stat(s.hands ? Math.round(100 * s.hits / s.hands) + "%" : "–", "Bids hit")),
+    s.games > 0 && h("section", { class: "stack" }, h("h2", {}, "Head to head"), h("div", { class: "sheet" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["Player", "Games", "Ahead", "Behind", "Tied"].map(t => h("th", {}, t)))),
+      h("tbody", {}, Object.values(s.rivals).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)).map(r =>
+        h("tr", {}, h("td", {}, r.name, r.guest && h("span", { class: "soft small" }, " guest")), [r.games, r.w, r.l, r.t].map(x => h("td", {}, x)))))))),
+    h("section", {}, h("h2", {}, "Games"), h("div", { class: "list", style: "margin-top:8px" }, played.map(g => {
+      const st = Rules.standings(g.data), x = st.find(y => y.p.userId === me.id), done = g.status === "finished";
+      return h("button", { class: "item", type: "button", onclick: () => { ui.tab = done ? "rank" : "score"; go(g.is_owner ? "/game/" + g.id : "/join/" + g.code); } },
+        h("span", { class: "place" }, x.place), h("span", { class: "grow stack tight" }, h("strong", {}, day(g.created_at) + (done ? "" : " · in progress")),
+          h("span", { class: "soft small ellip" }, "With " + st.filter(y => y !== x).map(y => y.p.name).join(", "))), h("span", { class: "total" }, x.total));
+    }))));
+}
+
+let last = "";
+function render() {
+  const { page, arg } = route(), key = document.activeElement?.dataset?.k, side = document.querySelector(".sheet")?.scrollLeft;
+  const pages = { home: Home, new: NewGame, game: () => Game(arg), join: () => Watch((arg || "").toUpperCase()), account: Account, history: History };
+  $app.replaceChildren((pages[page] || Home)());
+  if (last !== location.hash) { last = location.hash; scrollTo(0, 0); }
+  else { if (key) document.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }); const sh = document.querySelector(".sheet"); if (sh && side) sh.scrollLeft = side; }
+}
+addEventListener("hashchange", () => {
+  const { page, arg } = route(); ui.edit = null; ui.err = "";
+  if (page !== "join") ui.watch = null;
+  render();
+  if (page === "history" && me) loadMine();
+  if (page === "game" && games[arg]) pull(games[arg]);
+});
+function sync() {
+  if (!sb || document.hidden) return;
+  const { page, arg } = route();
+  if (page === "join" && arg && !ui.watch?.missing) watch(arg.toUpperCase());
+  Object.values(games).filter(g => g.dirty).forEach(push);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { sync(); const g = games[route().arg]; if (g) pull(g); } });
+addEventListener("online", sync);
+// Another tab on this device changed the games.
+addEventListener("storage", e => { if (e.key === "cardgame.games" && e.newValue) { games = JSON.parse(e.newValue); if (!ui.edit) render(); } });
+(async () => {
+  if (sb) {
+    try { await loadMe((await sb.auth.getSession()).data.session); } catch { /* signed out */ }
+    sb.auth.onAuthStateChange((ev, s) => { if (ev === "SIGNED_OUT" && me) { me = null; render(); } });
+  }
+  render();
+  if (me) { loadMine(); if (games[route().arg]) pull(games[route().arg]); }
+  if (sb) { sync(); setInterval(sync, 3000); }
+})();
+</script>
+</body>
+</html>
